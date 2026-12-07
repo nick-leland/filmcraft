@@ -57,6 +57,12 @@ pub(crate) const CLIP_MENU: &[&[(&str, &str)]] = &[
     &[("Add Marker", "markers.add")],
     &[("Speed/Duration…", "clip.speedDuration"), ("Scene Edit Detection…", "clip.sceneEditDetection")],
     &[
+        ("Apply Wardogs Vertical Layout", "clip.applyWardogsLayout"),
+        ("Separate Voices & Game Audio", "clip.separateAudio"),
+        ("Separate Individual Speakers", "clip.separateSpeakers"),
+        ("Unload Audio Separator Model", "clip.unloadAudioSeparator"),
+    ],
+    &[
         ("Frame Hold Options…", "clip.frameHoldOptions"),
         ("Add Frame Hold", "clip.frameHold"),
         ("Insert Frame Hold Segment", "clip.insertFrameHoldSegment"),

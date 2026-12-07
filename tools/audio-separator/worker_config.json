@@ -1,0 +1,9 @@
+{
+  "prompt": "people talking",
+  "game_track": "residual",
+  "mask_power": 2.0,
+  "mask_voices_bias": 1.5,
+  "stereo_mode": "dual",
+  "chunk_seconds": 20.0,
+  "overlap_seconds": 1.0
+}

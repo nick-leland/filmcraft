@@ -1,0 +1,45 @@
+[project]
+name = "gameplay-audio-separator"
+version = "0.1.0"
+description = "Batch-separate voice chat from game audio and package Premiere Pro-ready MOV files."
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "sam_audio @ git+https://github.com/facebookresearch/sam-audio.git",
+    "torch==2.10.0",
+    "torchaudio==2.10.0",
+    "torchvision==0.25.0",
+    # xformers 0.0.35+ needs 'mslk', which has no Windows wheels; 0.0.34 is the
+    # newest Windows build (pairs with torch 2.10). Imported by perception_models.
+    "xformers==0.0.34",
+    "torchcodec==0.10.*",  # ABI-matched to torch 2.10
+    "numpy",
+    "soundfile>=0.12",
+    "rich>=13",
+    "huggingface_hub>=0.30",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+# RTX 50-series (Blackwell, sm_120) needs CUDA 12.8+ builds of PyTorch.
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchaudio = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }
+xformers = { index = "pytorch-cu128" }
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+
+

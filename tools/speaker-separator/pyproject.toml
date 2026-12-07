@@ -1,0 +1,30 @@
+[project]
+name = "speaker-separator"
+version = "0.1.0"
+description = "Warm pyannote speech-separation worker for FilmCraft (splits individual speakers into separate tracks)."
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "torch==2.10.0",
+    "torchaudio==2.10.0",
+    "pyannote.audio[separation]==3.3.2",
+    "speechbrain>=1.0.0,<1.0.4",
+    "clearvoice",
+    "huggingface_hub>=0.24,<1.0",
+    "numpy>=1.26,<2.3",
+    "scipy>=1.11",
+    "soundfile>=0.12",
+    "matplotlib>=3.8",
+    "setuptools<81",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchaudio = { index = "pytorch-cu128" }
+
+[tool.uv]
+package = false

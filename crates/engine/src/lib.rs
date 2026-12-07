@@ -11,6 +11,7 @@
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable))]
 
 pub mod aaf_omf;
+pub mod audio_sep;
 pub mod autosave;
 pub mod captions;
 pub mod clip_ops;
@@ -61,11 +62,13 @@ pub mod shortcut_presets;
 pub mod shortcuts;
 pub mod slip;
 pub mod source_monitor;
+pub mod speaker_sep;
 pub mod still_migration;
 pub mod sync;
 pub mod transcript;
 pub mod trim;
 pub mod voiceover;
+pub mod wardogs_layout;
 
 use std::sync::Arc;
 
@@ -579,6 +582,10 @@ pub struct Session {
     pub mask_jobs: Vec<masks::PendingTrack>,
     /// Scene Edit Detection jobs whose results are applied when they finish.
     pub scene_jobs: Vec<scene_detect::PendingScene>,
+    /// SAM-Audio voice/game separation jobs whose stems are imported and placed when they finish.
+    pub audio_sep_jobs: Vec<audio_sep::PendingAudioSep>,
+    /// Multi-speaker separation jobs whose per-speaker stems are imported and placed when they finish.
+    pub speaker_sep_jobs: Vec<speaker_sep::PendingSpeakerSep>,
     /// Effect presets (built-in + the user's, persisted in the data directory).
     pub presets: presets::PresetLibrary,
     /// User-saved caption track styles, persisted in the data directory.
@@ -692,6 +699,8 @@ impl Session {
             media_jobs: Vec::new(),
             mask_jobs: Vec::new(),
             scene_jobs: Vec::new(),
+            audio_sep_jobs: Vec::new(),
+            speaker_sep_jobs: Vec::new(),
             presets: Default::default(),
             caption_style_presets: Default::default(),
             caption_style_clipboard: None,
@@ -760,6 +769,8 @@ impl Session {
     /// Clean shutdown: flush and stop the worker. Unsaved changes stay in the journal (offered on
     /// the next launch); otherwise the session's journal directory is removed.
     pub fn shutdown(&mut self) {
+        audio_sep::shutdown_worker();
+        let _ = speaker_sep::shutdown_worker();
         self.sync_persistence();
         if let Some(p) = self.persistence.take() {
             p.close();
@@ -793,6 +804,8 @@ impl Session {
         proxies::poll(self);
         masks::poll(self);
         scene_detect::poll(self);
+        audio_sep::poll(self);
+        speaker_sep::poll(self);
         export_tools::pump_queue(self, false);
         panels::log_jobs(self);
         let Some(p) = self.persistence.as_mut() else { return };

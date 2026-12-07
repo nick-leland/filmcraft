@@ -1,0 +1,14 @@
+.venv/
+model/
+checkpoints/
+__pycache__/
+worker_last.log
+.gas_tmp/
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.safetensors
+*.wav
+*.sqlite
+*.log

@@ -255,14 +255,95 @@ The trailer and the grades in these screenshots were built exactly this way, by 
 
 ## Get started
 
-New to editing in FilmCraft? Follow [Getting started: video fades and audio volume keyframes](docs/getting-started-fades.md).
+### Fork custom features (`custom-tools` branch)
+
+This fork adds three timeline/clip right-click actions (also under the **Clip** menu):
+
+1. **Apply Wardogs Vertical Layout** (`clip.applyWardogsLayout`) — switches the sequence to `1080×1920` and duplicates the selected clip(s) onto `V1–V5` with GPU-accelerated HUD crops & positions (single Undo step).
+2. **Separate Voices & Game Audio** (`clip.separateAudio`) — runs Meta's **SAM-Audio** via the bundled persistent worker (`tools/audio-separator/`) on the trimmed clip range & exact audio stream, importing 48 kHz 24-bit `[Voices]` and `[Game]` stems onto tracks below and muting the original.
+3. **Separate Individual Speakers** (`clip.separateSpeakers`) — splits a multi-speaker voice clip into individual speaker tracks (`Speaker 1..N`) using **`MossFormer2_SS_16K`** + **`pyannote`** diarization / ECAPA-TDNN voiceprints with 48 kHz STFT Wiener reconstruction (`tools/speaker-separator/`).
+4. **Unload Audio Separator Model** (`clip.unloadAudioSeparator`) — enabled whenever either warm worker is loaded; unloads models and frees GPU VRAM cleanly.
+
+### Build from source
+
+**Prerequisites:**
+- **Rust** stable ≥ 1.95 (edition 2024) via [rustup](https://rustup.rs)
+- **Windows:** Visual Studio 2022 / Build Tools with the *Desktop development with C++* (MSVC) workload
+- **macOS:** Xcode Command Line Tools
+- **Linux:** C toolchain + `libasound2-dev`, `libgtk-3-dev`, X11/Wayland dev packages
 
 ```sh
-cargo run --release -p filmcraft                           # the desktop app, with a demo project
-cargo run --release -p filmcraft -- --control 9886         # plus the JSON-lines control server
+# Build optimized desktop release binary (recommended for smooth playback/export)
+cargo build --release -p filmcraft
+
+# Launch the built app
+./target/release/filmcraft                 # macOS / Linux
+.\target\release\filmcraft.exe             # Windows PowerShell (add --empty to skip demo project)
+
+# Or build & run directly in one command
+cargo run --release -p filmcraft                           # desktop app with demo project
+cargo run --release -p filmcraft -- --empty                # start with an empty project
+cargo run --release -p filmcraft -- --control 9886         # plus JSON-lines control server
 cargo run --release -p filmcraft-cli -- commands           # list every engine command
 cargo run --release -p filmcraft-cli -- mcp                # MCP server (headless)
 ```
+
+### AI Audio Model Setup (not committed to git)
+
+Model weights and Python virtual environments are excluded from git. FilmCraft automatically discovers `tools/audio-separator/` and `tools/speaker-separator/` next to the repository root (or override them via `FILMCRAFT_AUDIO_SEP_DIR` / `FILMCRAFT_SPEAKER_SEP_DIR`).
+
+**Prerequisites for AI audio workers:**
+- [uv](https://docs.astral.sh/uv/) (`winget install astral-sh.uv` on Windows)
+- **FFmpeg & FFprobe** on `PATH` (`winget install Gyan.FFmpeg` on Windows)
+- **NVIDIA GPU** with CUDA 12.8+ driver (tested on RTX 5090; CPU fallback is configurable in `worker_config.json`)
+
+**Quick setup (Windows PowerShell):**
+
+```powershell
+.\tools\setup-models.ps1
+```
+
+Or set up each worker manually (Windows / Linux / macOS):
+
+#### 1. Voices & Game Audio Separator (`tools/audio-separator` — SAM-Audio)
+
+```sh
+uv sync --directory tools/audio-separator
+```
+
+Then provide the gated **SAM-Audio** weights via either option:
+- **Option A — Local checkpoint folder:** Place `config.json` and `checkpoint.pt` (from `facebook/sam-audio-base` or `facebook/sam-audio-large`) inside `tools/audio-separator/model/`.
+- **Option B — Hugging Face download:** Request access on [facebook/sam-audio-base](https://huggingface.co/facebook/sam-audio-base) (or `sam-audio-large`), then log in once:
+  ```sh
+  uv run --directory tools/audio-separator hf auth login
+  ```
+
+Tune separation live (no rebuild/restart needed) in `tools/audio-separator/worker_config.json` (`prompt`, `game_track`: `"residual"` | `"mask"` | `"subtract"`, `mask_voices_bias`).
+
+#### 2. Individual Speaker Separator (`tools/speaker-separator` — MossFormer2 + pyannote)
+
+```sh
+uv sync --directory tools/speaker-separator
+```
+
+- **`MossFormer2_SS_16K`** (~670 MB, Apache-2.0) downloads automatically on first use into `tools/speaker-separator/checkpoints/`.
+- **Multi-speaker diarization (3+ speakers via `pyannote`):** Accept the instant terms on both gated Hugging Face model pages:
+  - [pyannote/speech-separation-ami-1.0](https://huggingface.co/pyannote/speech-separation-ami-1.0)
+  - [pyannote/separation-ami-1.0](https://huggingface.co/pyannote/separation-ami-1.0)
+
+  Then authenticate once with a Hugging Face read token (or set `HF_TOKEN`):
+  ```sh
+  # Windows
+  .\tools\speaker-separator\.venv\Scripts\huggingface-cli.exe login
+  # macOS / Linux
+  ./tools/speaker-separator/.venv/bin/huggingface-cli login
+  ```
+
+Tune speaker separation live (no rebuild/restart needed) in `tools/speaker-separator/worker_config.json` (`backend`: `"mossformer2"` | `"pyannote"`, `speaker_mode`: `"auto_n"` | `"2spk"`, `quality_mode`: `"wiener_48k"` | `"raw_separated"`, `device`: `"cuda"` | `"cpu"`).
+
+---
+
+New to editing in FilmCraft? Follow [Getting started: video fades and audio volume keyframes](docs/getting-started-fades.md).
 
 Japanese text in the interface and in titles comes from [craft-fonts](https://github.com/storytold/craft-fonts), an optional build input (release builds always include it; without it FilmCraft uses its own and the system's fonts):
 

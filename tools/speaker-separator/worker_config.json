@@ -1,0 +1,12 @@
+{
+  "backend": "mossformer2",
+  "speaker_mode": "auto_n",
+  "model": "pyannote/speech-separation-ami-1.0",
+  "device": "cuda",
+  "quality_mode": "wiener_48k",
+  "mask_power": 2.0,
+  "mossformer_max_chunk_seconds": 8.0,
+  "fade_ms": 15.0,
+  "min_speaker_seconds": 0.25,
+  "max_speakers": 8
+}

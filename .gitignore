@@ -12,3 +12,9 @@ __pycache__/
 /.nightly-input
 /craft-i18n
 /craft-fonts
+# Local Python AI worker virtualenvs, downloaded checkpoints, and runtime logs (never commit weights).
+/tools/*/.venv/
+/tools/*/model/
+/tools/*/checkpoints/
+/tools/*/worker_last.log
+/tools/*/.gas_tmp/
